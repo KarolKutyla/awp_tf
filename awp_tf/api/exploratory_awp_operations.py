@@ -89,6 +89,18 @@ class Calculator:
             step = normalised_pert * norm * self._layer_scales[idx] * self._step_size
             perturbation.assign(step)
 
+    def calculate_mix_of_random_matching_and_normal_perturbation(self, gradients: tuple[tf.Tensor, ...], random_weight: float):
+        for idx, gradient, perturbation, norm in zip(self._applied_layers, gradients, self._weight_perturbations, self._weight_norms):
+            random_perturbation = tf.random.normal(shape=gradient.shape)
+            random_perturbation_correct_direction = tf.abs(random_perturbation) * tf.sign(gradient)
+            normalised_random_pert = tf.math.divide_no_nan(random_perturbation_correct_direction, tf.norm(random_perturbation_correct_direction))
+            normalised_step = tf.math.divide_no_nan(gradient, tf.norm(gradient))
+            normalised_weight = 1.0 - random_weight
+            mix = (random_weight * normalised_random_pert) + (normalised_weight * normalised_step)
+            normalised_mix = tf.math.divide_no_nan(mix, tf.norm(mix))
+
+            step = normalised_mix * norm * self._layer_scales[idx] * self._step_size
+            perturbation.assign(step)
 
     def calculate_random_perturbation_for_smooth_params(self, gradients: tuple[tf.Tensor, ...]) -> None:
         for idx, gradient, perturbation, norm in zip(
