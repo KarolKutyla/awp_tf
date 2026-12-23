@@ -102,6 +102,24 @@ class Calculator:
             step = normalised_mix * norm * self._layer_scales[idx] * self._step_size
             perturbation.assign(step)
 
+
+    def calculate_only_when_direction_matches_global(self, gradients: tuple[tf.Tensor, ...], global_gradients: tuple[tf.Tensor, ...]):
+        for idx, gradient, global_grad, perturbation, norm in zip(self._applied_layers, gradients, global_gradients, self._weight_perturbations, self._weight_norms):
+            same_sign = (
+                    (gradient == 0)
+                    | (global_grad == 0)
+                    | (tf.sign(gradient) == tf.sign(global_grad))
+            )
+            mask = tf.cast(same_sign, gradient.dtype)
+
+            gradient_direction = tf.math.divide_no_nan(gradient, tf.norm(gradient))
+            masked = gradient_direction * mask
+            masked_direction = tf.math.divide_no_nan(masked, tf.norm(masked))
+
+            masked_step = masked_direction * norm * self._layer_scales[idx] * self._step_size
+            perturbation.assign(masked_step)
+
+
     def calculate_random_perturbation_for_smooth_params(self, gradients: tuple[tf.Tensor, ...]) -> None:
         for idx, gradient, perturbation, norm in zip(
                 self._applied_layers, gradients, self._weight_perturbations, self._weight_norms
