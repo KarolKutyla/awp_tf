@@ -49,7 +49,7 @@ class AWP:
             for step in range(self._awp_steps):
                 gradients = self._calculate_gradient_for_perturbation(x_batch, y_batch, x_batch_adv)
                 supporting_grads = self._calculate_gradient_for_perturbation(supporting_x_batch, supporting_y_batch, supporting_x_batch_adv)
-                sum_gradients = gradients + supporting_grads
+                sum_gradients = tf.nest.map_structure(tf.add, gradients, supporting_grads)
                 self._calculator.calculate_only_when_direction_matches_global(gradients, sum_gradients)
                 self._calculator.apply_weight_perturbations(self._classifier)
 
