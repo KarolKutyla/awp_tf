@@ -48,9 +48,8 @@ class AWP:
                 supporting_x_batch_adv = self._attack.generate(supporting_x_batch, supporting_y_batch)
             for step in range(self._awp_steps):
                 gradients = self._calculate_gradient_for_perturbation(x_batch, y_batch, x_batch_adv)
-                supporting_grads = self._calculate_gradient_for_perturbation(supporting_x_batch, supporting_y_batch, supporting_x_batch_adv)
-                sum_gradients = gradients + supporting_grads
-                self._calculator.calculate_mix_of_random_matching_and_normal_perturbation(sum_gradients, 0.3)
+                awp_gradients = self._calculate_gradient_for_perturbation(supporting_x_batch, supporting_y_batch, supporting_x_batch_adv)
+                self._calculator.calculate_weight_perturbation(awp_gradients)
                 self._calculator.apply_weight_perturbations(self._classifier)
 
         gradient = self._calculate_gradient_for_update(x_batch, y_batch, original_x_batch_adv)
